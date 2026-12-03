@@ -1,0 +1,157 @@
+# =============================================================================
+# versions.yml — single source of truth for ALL hard-coded versions
+# -----------------------------------------------------------------------------
+# cfMeDIP — cell-free MeDIP methylation / fragmentomics classifier
+# Pipeline stack:
+#   * nf-core/fetchngs 1.13.0  (download MeDIP FASTQ from ENA/SRA/GEO)
+#   * nf-core/chipseq   2.1.0  (align with BWA -> MACS3 peak calling -> QC)
+#   * Reference: Ensembl 2026_04  Homo sapiens GRCh38.p14 (unmasked)
+#
+# Every value here is FROZEN on 2026-12-03 and must NOT be edited by hand after
+# the lock is cut. To update the stack, edit this file and re-run scripts/build-image.sh.
+#
+# WHY THIS MATTERS:  nf-core pipelines are "portable" only when the exact tool
+# versions used in a published result can be reconstructed. We achieve that three
+# ways, in descending priority:
+#   1. The per-process container is pinned to a CONTENT-ADDRESSED digest
+#      (see container/wave_freeze.yml) — byte-for-byte reproducible.
+#   2. The runtime (Java + Nextflow) is pinned by SHA-256 checksum.
+#   3. The conda module `environment.yml` files are captured by module git_sha,
+#      so even a conda-based run is fully deterministic.
+# =============================================================================
+
+lock_date: "2026-12-03"
+project: "Proj3_cfMeDIP"
+reference:
+  organism: "Homo sapiens"
+  assembly: "GRCh38.p14"
+  source: "Ensembl genebuild 2026_04 on GRCh38.p14, unmasked (FTP layout released 2026-07)"
+  gtf_url: "https://ftp.ebi.ac.uk/pub/ensemblorganisms/GCA/000/001/405/29/ensembl/2026_04/geneset/genes.gtf.gz"
+  fasta_url: "https://ftp.ebi.ac.uk/pub/ensemblorganisms/GCA/000/001/405/29/ensembl/2026_04/genome/unmasked.fa.bgz"
+  # NOTE: use the UNMASKED genome consistently. Do NOT mix with nf-core's masked
+  # 'GRCh38' igenomes — sequence coordinates differ and peaks will not transfer.
+
+# --- Pipelines ----------------------------------------------------------------
+pipelines:
+  fetchngs:
+    version: "1.13.0"          # nf-core/fetchngs
+    min_nextflow: "25.10.4"    # from nextflow.config manifest.nextflowVersion '!>=25.10.4'
+    plugins:
+      nf-core-utils: "0.5.0"
+      nf-schema: "2.7.3"
+  chipseq:
+    version: "2.1.0"           # nf-core/chipseq
+    min_nextflow: "23.04.0"    # from nextflow.config manifest.nextflowVersion '!>=23.04.0'
+    aligner: "bwa"             # the ONLY aligner exercised by this project
+    plugins:
+      nf-validation: "1.1.3"
+
+# --- Runtime (pinned by checksum; see Dockerfile ARGs) ------------------------
+runtime:
+  jdk:
+    name: "Eclipse Temurin"
+    version: "21.0.13.1+2"     # jdk-21.0.13.1+2 (LTS), x64_linux
+    base_image: "docker.io/library/eclipse-temurin:21.0.13.1-jre-jammy"
+    tarball: "OpenJDK21U-jdk_x64_linux_hotspot_21.0.13.1_2.tar.gz"
+    tarball_sha256: "bb8a93f9ae6e7a693b2b721e85dbeff26ae1a77447985a8d7afcdd9c7cf6222e"
+    url: "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jdk_x64_linux_hotspot_21.0.13.1_2.tar.gz"
+  nextflow:
+    version: "26.10.7"         # satisfies both pipelines' min version
+    base_image: "ghcr.io/nextflowio/nextflow:26.10.7"
+    tarball: "nextflow"
+    tarball_sha256: "f2fadde7c443d5e45d6a8433bc39d9e8d2e7861e67ba5c4badd1c17001292af3"
+    url: "https://github.com/nextflow-io/nextflow/releases/download/v26.10.7/nextflow"
+  base:
+    image: "docker.io/library/ubuntu:22.04"
+    image_digest: "sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb"
+
+# --- nf-core MODULE version pins ---------------------------------------------
+# module -> git_sha (from the pipeline's modules.json) -> pinned container image
+#            (the content-addressed reference used when -profile docker/singularity)
+#            -> conda env deps (used when -profile conda/mamba)
+#
+# The git_sha pins are the authoritative lock: they are what nf-core/chipseq 2.1.0
+# and nf-core/fetchngs 1.13.0 declare. The image refs are read from each module's
+# main.nf AT that git_sha, guaranteeing the exact tool that produced the reference.
+modules:
+
+  # ---- nf-core/chipseq 2.1.0 (aligner = bwa) ----
+  chipseq:
+    - {module: "nf-core/bwa/index",                git_sha: "e0ff65e1fb313677de09f5f477ae3da30ce19b7b", image: "quay.io/biocontainers/bwa:0.7.18--he4a0461_0", conda: ["bwa=0.7.18"]}
+    - {module: "nf-core/bwa/mem",                  git_sha: "2201e21b09213f083832ac58e33353d410a6fde7", image: "quay.io/biocontainers/mulled-v2-fe8faa35dbf6dc65a0f7f5d4ea12e31a79f73e40:1bd8542a8a0b42e0981337910954371d0230828e-0", conda: ["bwa=0.7.18", "samtools=1.20", "htslib=1.20.0"]}
+    - {module: "nf-core/custom/getchromsizes",     git_sha: "1ceaa8ba4d0fd886dbca0e545815d905b7407de7", image: "quay.io/biocontainers/samtools:1.20--h50ea8bc_0", conda: ["samtools=1.20", "htslib=1.20"]}
+    - {module: "nf-core/gunzip",                   git_sha: "4e5f4687318f24ba944a13609d3ea6ebd890737d", image: null, conda: ["grep=3.11", "sed=4.8", "tar=1.34"]}
+    - {module: "nf-core/untar",                    git_sha: "4e5f4687318f24ba944a13609d3ea6ebd890737d", image: null, conda: ["grep=3.11", "sed=4.8", "tar=1.34"]}
+    - {module: "nf-core/untarfiles",               git_sha: "3f5420aa22e00bd030a2556dfdffc9e164ec0ec5", image: null, conda: ["sed=4.7", "grep=3.4", "tar=1.34"]}
+    - {module: "nf-core/gffread",                  git_sha: "6c996d7fbe0816dcbb68ce587ad5f873313682a1", image: "quay.io/biocontainers/gffread:0.12.7--hdcf5f25_4", conda: ["gffread=0.12.7"]}
+    - {module: "nf-core/fastqc",                   git_sha: "46eca555142d6e597729fcb682adcc791796f514", image: "quay.io/biocontainers/fastqc:0.12.1--hdfd78af_0", conda: ["fastqc=0.12.1"]}
+    - {module: "nf-core/trimgalore",               git_sha: "b4919e9a2b4d8b71061e601633db4600a3858fa1", image: "quay.io/biocontainers/trim-galore:0.6.7--hdfd78af_0", conda: ["cutadapt=3.4", "trim-galore=0.6.7"]}
+    - {module: "nf-core/umitools/extract",         git_sha: "b4919e9a2b4d8b71061e601633db4600a3858fa1", image: "quay.io/biocontainers/umi_tools:1.1.5--py39hf95cd2a_0", conda: ["umi_tools=1.1.5"]}
+    - {module: "nf-core/khmer/uniquekmers",        git_sha: "3f5420aa22e00bd030a2556dfdffc9e164ec0ec5", image: "quay.io/biocontainers/khmer:3.0.0a3--py37haa7609a_2", conda: ["khmer=3.0.0a3"]}
+    - {module: "nf-core/samtools/sort",            git_sha: "46eca555142d6e597729fcb682adcc791796f514", image: "quay.io/biocontainers/samtools:1.20--h50ea8bc_0", conda: ["samtools=1.20", "htslib=1.20"]}
+    - {module: "nf-core/samtools/index",           git_sha: "46eca555142d6e597729fcb682adcc791796f514", image: "quay.io/biocontainers/samtools:1.20--h50ea8bc_0", conda: ["samtools=1.20", "htslib=1.20"]}
+    - {module: "nf-core/samtools/flagstat",        git_sha: "46eca555142d6e597729fcb682adcc791796f514", image: "quay.io/biocontainers/samtools:1.20--h50ea8bc_0", conda: ["samtools=1.20", "htslib=1.20"]}
+    - {module: "nf-core/samtools/idxstats",        git_sha: "46eca555142d6e597729fcb682adcc791796f514", image: "quay.io/biocontainers/samtools:1.20--h50ea8bc_0", conda: ["samtools=1.20", "htslib=1.20"]}
+    - {module: "nf-core/samtools/stats",           git_sha: "46eca555142d6e597729fcb682adcc791796f514", image: "quay.io/biocontainers/samtools:1.20--h50ea8bc_0", conda: ["samtools=1.20", "htslib=1.20"]}
+    - {module: "nf-core/picard/mergesamfiles",     git_sha: "0dee12b56ccecc416d6f7a1ccd85fd571eab3307", image: "quay.io/biocontainers/picard:3.2.0--hdfd78af_0", conda: ["picard=3.2.0"]}
+    - {module: "nf-core/picard/markduplicates",    git_sha: "46eca555142d6e597729fcb682adcc791796f514", image: "quay.io/biocontainers/picard:3.2.0--hdfd78af_0", conda: ["picard=3.2.0"]}
+    - {module: "nf-core/picard/collectmultiplemetrics", git_sha: "0dee12b56ccecc416d6f7a1ccd85fd571eab3307", image: "quay.io/biocontainers/picard:3.2.0--hdfd78af_0", conda: ["picard=3.2.0"]}
+    - {module: "nf-core/macs3/callpeak",           git_sha: "3a3f471ed42f640115b2661edee5b258e6a254c1", image: "quay.io/biocontainers/macs3:3.0.1--py311h0152c62_3", conda: ["macs3=3.0.1"]}
+    - {module: "nf-core/phantompeakqualtools",     git_sha: "ec48f56f6e1571e23800aaaba41cceda13408e02", image: "community.wave.seqera.io/library/phantompeakqualtools:1.2.2--f8026fe2526a5e18", conda: ["phantompeakqualtools=1.2.2"]}
+    - {module: "nf-core/ucsc/bedgraphtobigwig",    git_sha: "46eca555142d6e597729fcb682adcc791796f514", image: "quay.io/biocontainers/ucsc-bedgraphtobigwig:445--h954228d_0", conda: ["ucsc-bedgraphtobigwig=445"]}
+    - {module: "nf-core/subread/featurecounts",    git_sha: "b4919e9a2b4d8b71061e601633db4600a3858fa1", image: "quay.io/biocontainers/subread:2.0.1--hed695b0_0", conda: ["subread=2.0.1"]}
+    - {module: "nf-core/deeptools/plotprofile",    git_sha: "dd51244ab3b1e4a30ddeb93ba3c6ef3ce1f02ef8", image: "quay.io/biocontainers/deeptools:3.5.5--pyhdfd78af_0", conda: ["deeptools=3.5.5"]}
+    - {module: "nf-core/deeptools/computematrix",  git_sha: "dd51244ab3b1e4a30ddeb93ba3c6ef3ce1f02ef8", image: "quay.io/biocontainers/deeptools:3.5.5--pyhdfd78af_0", conda: ["deeptools=3.5.5"]}
+    - {module: "nf-core/deeptools/plotfingerprint",git_sha: "dd51244ab3b1e4a30ddeb93ba3c6ef3ce1f02ef8", image: "quay.io/biocontainers/deeptools:3.5.5--pyhdfd78af_0", conda: ["deeptools=3.5.5"]}
+    - {module: "nf-core/deeptools/plotheatmap",    git_sha: "dd51244ab3b1e4a30ddeb93ba3c6ef3ce1f02ef8", image: "quay.io/biocontainers/deeptools:3.5.5--pyhdfd78af_0", conda: ["deeptools=3.5.5"]}
+    - {module: "nf-core/homer/annotatepeaks",      git_sha: "3f5420aa22e00bd030a2556dfdffc9e164ec0ec5", image: "quay.io/biocontainers/homer:4.11--pl526hc9558a2_3", conda: ["homer=4.11"]}
+    - {module: "nf-core/preseq/lcextrap",          git_sha: "2c6b1144ed58b6184ad58fc4e6b6a90219b4bf4f", image: "quay.io/biocontainers/preseq:3.1.2--h445547b_2", conda: ["preseq=3.1.2"]}
+    - {module: "nf-core/multiqc",                  git_sha: "b80f5fd12ff7c43938f424dd76392a2704fa2396", image: "quay.io/biocontainers/multiqc:1.23--pyhdfd78af_0", conda: ["multiqc=1.23"]}
+  # ---- aligners that are DECLARED by chipseq but NOT used (aligner=bwa) ----
+  # bowtie2/align, bowtie2/build, chromap/*, star/* are skipped when --aligner bwa.
+  # They are listed for completeness so the full pipeline module graph is documented.
+  chipseq_unused_aligners:
+    - {module: "nf-core/bowtie2/build", git_sha: "1fea64f5132a813ec97c1c6d3a74e0aee7142b6d", image: "quay.io/biocontainers/bowtie2:2.5.2--py39h6fed5c7_0", conda: ["bowtie2=2.5.5"]}
+    - {module: "nf-core/bowtie2/align", git_sha: "9bfc81874554e87740bcb3e5e07acf0a153c9ecb", image: "quay.io/biocontainers/mulled-v2-ac74a7f02cebcfcc07d8e8d1d750af9c83b4d45a:f70b31a2db15c023d641c32f433fb02cd04df5a6-0", conda: ["bowtie2=2.5.5", "samtools=1.18", "pigz=2.6"]}
+    - {module: "nf-core/chromap/index",  git_sha: "8438ab16df8334b8e15526cef7e8eda7f218ea20", image: "quay.io/biocontainers/chromap:0.2.6--hdcf5f25_0", conda: ["chromap=0.2.6"]}
+    - {module: "nf-core/chromap/chromap",git_sha: "8438ab16df8334b8e15526cef7e8eda7f218ea20", image: "quay.io/biocontainers/mulled-v2-1f09f39f20b1c4ee36581dc81cc323c70e661633:6500f0fa0c9536821177168555632d9811670937-0", conda: ["chromap=0.2.6", "samtools=1.20"]}
+
+  # ---- nf-core/fetchngs 1.13.0 ----
+  fetchngs:
+    - {module: "nf-core/custom/sratoolsncbisettings", git_sha: "6d46786420b4d7bc88eba026eb389c0c5535d120", image: "quay.io/biocontainers/sra-tools:3.2.1--h4304569_1", conda: ["sra-tools=3.2.1"]}
+    - {module: "nf-core/sratools/prefetch",   git_sha: "6d46786420b4d7bc88eba026eb389c0c5535d120", image: "quay.io/biocontainers/sra-tools:3.2.1--h4304569_1", conda: ["sra-tools=3.2.1", "curl=8.14.1"]}
+    - {module: "nf-core/sratools/fasterqdump",git_sha: "6d46786420b4d7bc88eba026eb389c0c5535d120", image: "community.wave.seqera.io/library/sra-tools_pigz:4a694d823f6f7fcf", conda: ["sra-tools=3.2.1", "pigz=2.8"]}
+    - {module: "nf-core/fastqdl",             git_sha: "6b184b1389e6b41615c169906a621c99f17dc24e", image: "community.wave.seqera.io/library/fastq-dl:4.0.1--fd5420f75c055a44", conda: ["fastq-dl=4.0.1"]}
+    # fetchngs local modules (aspera_cli, sra_fastq_ftp, sra_ids_to_runinfo,
+    # sra_runinfo_to_ftp, multiqc_mappings_config) are pip/wave-based; the
+    # aspera_cli image is fetched at RUNTIME by the module (see run-fetchngs.sh note).
+
+# --- Tool-version summary (human-readable mirror of the release notes) -------
+# nf-core/chipseq 2.1.0 "Platinum Willow Sparrow" (2024-10-07):
+tool_versions_chipseq_2_1_0:
+  bwa: "0.7.18"
+  bowtie2: "2.5.5"          # unused (aligner=bwa)
+  chromap: "0.2.6"          # unused (aligner=bwa)
+  deeptools: "3.5.5"
+  fastqc: "0.12.1"
+  gffread: "0.12.7"
+  macs3: "3.0.1"            # NOTE: MACS3 replaced MACS2 in 2.1.0
+  multiqc: "1.23"
+  picard: "3.2.0"
+  preseq: "3.1.2"
+  samtools: "1.20"
+  subread: "2.0.1"
+  trim_galore: "0.6.7"
+  ucsc_bedgraphtobigwig: "445"
+  umi_tools: "1.1.5"
+# nf-core/fetchngs 1.13.0 "Palladium Penguin" (2025-09-15):
+tool_versions_fetchngs_1_13_0:
+  sra_tools: "3.2.1"
+  fastq_dl: "4.0.1"
+  aspera_cli: "4.20.0"     # ascp downloaded at runtime; needs internet
+  wget: "1.25.0"
+
+# --- Genome size for MACS3 (--macs_gsize) ------------------------------------
+# MACS3 requires a genome size. Use the GRCh38 value, or let chipseq auto-derive
+# it from --read_length (see docs). 2.8e9 = standard hg38 genome size.
+macs_gsize_hg38: 2801262066   # p14 total base count, use 2.8e9 or this value

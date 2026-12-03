@@ -1,0 +1,45 @@
+# =============================================================================
+# .gitignore — cfMeDIP
+# -----------------------------------------------------------------------------
+# This repo is PUBLIC but must never carry the large downloaded/produced files.
+# The reference genome + FASTQ + run outputs live OUTSIDE this directory
+# (e.g. ../Proj3_cfMeDIP_data/) and are pulled in at run time. This file is a
+# safety net in case any of them ever land inside the repo.
+# =============================================================================
+
+# --- macOS / editor cruft ----------------------------------------------------
+.DS_Store
+*.swp
+
+# --- Downloaded inputs & built reference (GBs; never commit) -----------------
+*.fastq.gz
+*.bam
+*.bai
+*.bed
+*.bw
+*.fai
+*.csi
+*.gtf
+*.gtf.gz
+*.gff3
+*.gff3.gz
+*.fa
+*.fa.gz
+*.fa.bgz
+*.tar.gz
+*.tar
+
+# --- Nextflow / pipeline run outputs -----------------------------------------
+work/
+.results/
+nextflow.log
+.nextflow.log
+*.log
+.singularity*
+
+# --- Secrets: must NEVER be committed to a public repo -----------------------
+*.token
+*.credentials
+.ena.cfg
+.asap*
+.env
