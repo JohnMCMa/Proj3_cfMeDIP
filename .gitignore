@@ -26,6 +26,14 @@
 *.fa
 *.fa.gz
 *.fa.bgz
+*.amb
+*.ann
+*.bwt
+*.pac
+*.bwt.2bit.64
+*.0123
+*.bed.gz
+ref/
 *.tar.gz
 *.tar
 

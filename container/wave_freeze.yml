@@ -1,0 +1,50 @@
+# =============================================================================
+# wave_freeze.yml — content-addressed per-process container lock
+# -----------------------------------------------------------------------------
+# Source-of-truth image refs are in container/versions.yml. This file is where
+# each tag/multi-arch image ref is replaced by its immutable registry digest.
+#
+# STATUS: not yet resolved. A null digest must not be interpreted as a lock.
+# To resolve in an environment with Docker Buildx: run scripts/freeze-containers.sh.
+# =============================================================================
+
+lock_date: "2026-12-03"
+status: "pending-registry-resolution"
+architecture: "linux/amd64"
+
+chipseq:
+  nf-core/bwa/index:
+    image: "quay.io/biocontainers/bwa:0.7.18--he4a0461_0"
+    digest: null
+  nf-core/bwa/mem:
+    image: "quay.io/biocontainers/mulled-v2-fe8faa35dbf6dc65a0f7f5d4ea12e31a79f73e40:1bd8542a8a0b42e0981337910954371d0230828e-0"
+    digest: null
+  nf-core/gffread:
+    image: "quay.io/biocontainers/gffread:0.12.7--hdcf5f25_4"
+    digest: null
+  nf-core/fastqc:
+    image: "quay.io/biocontainers/fastqc:0.12.1--hdfd78af_0"
+    digest: null
+  nf-core/trimgalore:
+    image: "quay.io/biocontainers/trim-galore:0.6.7--hdfd78af_0"
+    digest: null
+  nf-core/samtools/sort:
+    image: "quay.io/biocontainers/samtools:1.20--h50ea8bc_0"
+    digest: null
+  nf-core/macs3/callpeak:
+    image: "quay.io/biocontainers/macs3:3.0.1--py311h0152c62_3"
+    digest: null
+  nf-core/multiqc:
+    image: "quay.io/biocontainers/multiqc:1.23--pyhdfd78af_0"
+    digest: null
+
+fetchngs:
+  nf-core/sratools/prefetch:
+    image: "quay.io/biocontainers/sra-tools:3.2.1--h4304569_1"
+    digest: null
+  nf-core/sratools/fasterqdump:
+    image: "community.wave.seqera.io/library/sra-tools_pigz:4a694d823f6f7fcf"
+    digest: null
+  nf-core/fastqdl:
+    image: "community.wave.seqera.io/library/fastq-dl:4.0.1--fd5420f75c055a44"
+    digest: null
