@@ -54,17 +54,17 @@ ARG GENEBUILD="2026_04"
 # ---- System deps: minimal, explicitly version-pinned ----------------------
 # Pinned to the versions published in the jammy-updates pool (verified against
 # packages.ubuntu.com, FROZEN 2026-12-03):
-#   git=1:2.34.1-1ubuntu1.18  curl=7.81.0-1ubuntu1.30
+#   git=1:2.34.1-1ubuntu1.20  curl=7.81.0-1ubuntu1.30
 #   coreutils=8.32-4.1ubuntu1.4  gawk=1:5.1.0-1ubuntu0.2
-#   ca-certificates=20260816ubuntu0.22.04.2
-# CAVEAT: an exact version must exist in the FROZEN base-image snapshot
-# (ubuntu:22.04@sha256:b000e69a...). If that digest predates a pin, apt-get will
-# fail with "no installation candidate" — re-freeze the base digest or relax the
-# pin to a lower-bound (e.g. "git (>= 1:2.34.1)"). Overridable per build.
+#   ca-certificates=20261130ubuntu0.22.04.1
+# CAVEAT: these pins are for linux/amd64, matching the image build platform.
+# If the build's architecture changes, re-resolve the package versions for that
+# architecture; exact ARM64 package names/revisions may differ. Overridable per
+# build.
 # ca-certificates/curl -> downloads; git -> clone pipelines; coreutils -> sha256sum
-ARG PKG_CA_CERT="ca-certificates=20260816ubuntu0.22.04.2"
+ARG PKG_CA_CERT="ca-certificates=20261130ubuntu0.22.04.1"
 ARG PKG_CURL="curl=7.81.0-1ubuntu1.30"
-ARG PKG_GIT="git=1:2.34.1-1ubuntu1.18"
+ARG PKG_GIT="git=1:2.34.1-1ubuntu1.20"
 ARG PKG_COREUTILS="coreutils=8.32-4.1ubuntu1.4"
 ARG PKG_GAWK="gawk=1:5.1.0-1ubuntu0.2"
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -82,7 +82,7 @@ ARG JDK_VERSION JDK_TARBALL JDK_TARBALL_SHA256 JDK_URL
 RUN set -eux; \
     curl -fsSL -o /tmp/${JDK_TARBALL} "${JDK_URL}"; \
     echo "${JDK_TARBALL_SHA256}  /tmp/${JDK_TARBALL}" | sha256sum -c -; \
-    mkdir -p /usr/lib/jvm; \
+    mkdir -p /usr/lib/jvm/temurin-21; \
     tar --strip-components=1 -xzf /tmp/${JDK_TARBALL} -C /usr/lib/jvm/temurin-21; \
     rm -f /tmp/${JDK_TARBALL}; \
     /usr/lib/jvm/temurin-21/bin/java -version

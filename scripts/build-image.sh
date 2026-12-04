@@ -10,6 +10,7 @@ command -v docker >/dev/null 2>&1 || { echo "ERROR: docker is required" >&2; exi
 [[ -f "$DOCKERFILE" ]] || { echo "ERROR: missing $DOCKERFILE" >&2; exit 1; }
 
 exec docker build \
+  --platform linux/amd64 \
   --file "$DOCKERFILE" \
   --tag "$IMAGE" \
   --label "org.opencontainers.image.source=https://github.com/JohnMCMa/Proj3_cfMeDIP" \
